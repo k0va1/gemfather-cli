@@ -1,6 +1,24 @@
 #!/usr/bin/env ruby
 
 require "bundler/setup"
+require "gemfather/cli/version"
+
+case ARGV.first
+when "-h", "--help"
+  puts <<~HELP
+    Usage: gemfather [options]
+
+    Run without options to create a gem interactively.
+
+      -h, --help     Show this help and exit
+      -v, --version  Show the gemfather version and exit
+  HELP
+  exit
+when "-v", "--version"
+  puts "gemfather #{Gemfather::Cli::VERSION}"
+  exit
+end
+
 require "gemfather_cli"
 
 Gemfather::Cli::Runner.new.call

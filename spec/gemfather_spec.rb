@@ -1,4 +1,33 @@
 require "fileutils"
+require "open3"
+require "tmpdir"
+require "gemfather/cli/version"
+
+RSpec.describe "gemfather flags" do
+  def run_flag(flag)
+    root = File.expand_path("..", __dir__)
+    Dir.mktmpdir do |dir|
+      out, err, status = Open3.capture3(
+        RbConfig.ruby, "-I#{root}/lib", "#{root}/exe/gemfather", flag, chdir: dir
+      )
+      expect(status).to be_success, err
+      expect(Dir.children(dir)).to be_empty
+      out
+    end
+  end
+
+  %w[-h --help].each do |flag|
+    it "prints usage for #{flag} without prompting" do
+      expect(run_flag(flag)).to include("Usage: gemfather", "--help", "--version")
+    end
+  end
+
+  %w[-v --version].each do |flag|
+    it "prints the gem version for #{flag} without prompting" do
+      expect(run_flag(flag).strip).to eq("gemfather #{Gemfather::Cli::VERSION}")
+    end
+  end
+end
 
 RSpec.describe Gemfather::Cli::Runner do
   describe "run" do
@@ -13,7 +42,7 @@ RSpec.describe Gemfather::Cli::Runner do
         homepage: "new_homepage",
         linter: "Rubocop",
         test: "RSpec",
-        ci: "GitHub",
+        ci: "github",
         makefile: true,
         coc: true,
         debugger: "IRB"
