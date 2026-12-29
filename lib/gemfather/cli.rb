@@ -16,6 +16,7 @@ module Gemfather
       def call
         init_gem
         update_gem_info
+        setup_zeitwerk
         copy_templates
       end
 
@@ -71,6 +72,19 @@ module Gemfather
         File.write(gemspec_path, updated_gemspec_lines.join)
       end
 
+      def setup_zeitwerk
+        # Bundler puts a gem named foo-bar in lib/foo/bar.rb. Its version
+        # file defines Foo, so the extension loader can use that namespace.
+        entrypoint = File.join(new_gem_root, "lib", "#{settings[:name].tr("-", "/")}.rb")
+        source = File.read(entrypoint)
+        namespace = source.scan(/^ *module (\w+)/).flatten[0...-1].join("::")
+        loader = namespace.empty? ? "for_gem" : "for_gem_extension(#{namespace})"
+        source.sub!(/^require_relative .*\/version.*$/) do |version|
+          "require \"zeitwerk\"\n#{version}\n\nZeitwerk::Loader.#{loader}.setup"
+        end
+        File.write(entrypoint, source)
+      end
+
       def update_gemspec_lines(gemspec_path)
         IO.readlines(gemspec_path).map do |line|
           case line
@@ -90,6 +104,8 @@ module Gemfather
             end
           when /spec\.metadata\["allowed_push_host"\] =.*/
             next
+          when /spec\.require_paths =/
+            line + "\n  spec.add_dependency \"zeitwerk\", \"~> 2.7\"\n"
           else
             line
           end
