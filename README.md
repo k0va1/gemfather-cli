@@ -10,6 +10,7 @@ It includes:
 * Makefile
 * Linter config
 * Test config
+* Zeitwerk autoloading for the generated gem
 
 ## Supported Ruby versions
 
@@ -22,6 +23,10 @@ This gem supports Ruby version >= 2.6.0
 ## Usage
 
 Just call `gemfather` in the terminal
+
+For example, in a generated gem named `my_gem`, define `MyGem::Report` in
+`lib/my_gem/report.rb`. After `require "my_gem"`, Zeitwerk loads that file
+the first time you reference `MyGem::Report`.
 
 ## Development
 
